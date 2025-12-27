@@ -1,11 +1,10 @@
 package com.example.board.post.controller;
 
 import com.example.board.post.domain.Post;
-import com.example.board.post.repository.PostRepository;
 import com.example.board.post.service.PostService;
 import com.example.board.user.domain.User;
-import com.example.board.user.repository.UserRepository;
-import org.springframework.data.domain.Sort;
+import com.example.board.user.service.UserService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -16,28 +15,21 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/posts")
+@RequiredArgsConstructor
 public class PostController {
 
     private final PostService postService;
-    private final PostRepository postRepository;
-    private final UserRepository userRepository;
-
-    public PostController(PostService postService, PostRepository postRepository, UserRepository userRepository) {
-        this.postService = postService;
-        this.postRepository = postRepository;
-        this.userRepository = userRepository;
-    }
+    private final UserService userService;
 
     @GetMapping
     public ResponseEntity<List<Post>> getAllPosts() {
-        List<Post> posts = postRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
+        List<Post> posts = postService.getAllPosts();
         return ResponseEntity.ok(posts);
     }
 
     @GetMapping("/{postId}")
     public ResponseEntity<Post> getPost(@PathVariable Long postId) {
-        Post post = postRepository.findById(postId)
-                .orElseThrow(() -> new IllegalStateException("Post not found: " + postId));
+        Post post = postService.getPost(postId);
         return ResponseEntity.ok(post);
     }
 
@@ -59,7 +51,6 @@ public class PostController {
 
     private User getCurrentUser() {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> new IllegalStateException("User not found"));
+        return userService.findByEmail(email);
     }
 }

@@ -9,5 +9,7 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
 
     List<Comment> findByPostIdOrderByCreatedAtAsc(Long postId);
 
+    List<Comment> findByPostIdAndParentIsNullOrderByCreatedAtAsc(Long postId);
+
     List<Comment> findByParentIdOrderByCreatedAtAsc(Long parentId);
 }

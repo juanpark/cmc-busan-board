@@ -1,5 +1,7 @@
-package com.example.board.common.exception;
+package com.example.board.common.exception.handler;
 
+import com.example.board.common.exception.DuplicateEmailException;
+import com.example.board.common.exception.InvalidCredentialsException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;

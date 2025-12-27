@@ -1,10 +1,10 @@
 package com.example.board.comment.controller;
 
 import com.example.board.comment.domain.Comment;
-import com.example.board.comment.repository.CommentRepository;
 import com.example.board.comment.service.CommentService;
 import com.example.board.user.domain.User;
-import com.example.board.user.repository.UserRepository;
+import com.example.board.user.service.UserService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -15,21 +15,15 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/comments")
+@RequiredArgsConstructor
 public class CommentController {
 
     private final CommentService commentService;
-    private final CommentRepository commentRepository;
-    private final UserRepository userRepository;
-
-    public CommentController(CommentService commentService, CommentRepository commentRepository, UserRepository userRepository) {
-        this.commentService = commentService;
-        this.commentRepository = commentRepository;
-        this.userRepository = userRepository;
-    }
+    private final UserService userService;
 
     @GetMapping
     public ResponseEntity<List<Comment>> getCommentsByPost(@RequestParam Long postId) {
-        List<Comment> comments = commentRepository.findByPostIdOrderByCreatedAtAsc(postId);
+        List<Comment> comments = commentService.getCommentsByPost(postId);
         return ResponseEntity.ok(comments);
     }
 
@@ -57,7 +51,6 @@ public class CommentController {
 
     private User getCurrentUser() {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> new IllegalStateException("User not found"));
+        return userService.findByEmail(email);
     }
 }

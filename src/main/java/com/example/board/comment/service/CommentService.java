@@ -1,23 +1,39 @@
 package com.example.board.comment.service;
 
 import com.example.board.comment.domain.Comment;
+import com.example.board.comment.dto.CommentWithReplies;
 import com.example.board.comment.repository.CommentRepository;
 import com.example.board.post.domain.Post;
 import com.example.board.post.repository.PostRepository;
 import com.example.board.user.domain.Role;
 import com.example.board.user.domain.User;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
+@RequiredArgsConstructor
 public class CommentService {
 
     private final CommentRepository commentRepository;
     private final PostRepository postRepository;
 
-    public CommentService(CommentRepository commentRepository, PostRepository postRepository) {
-        this.commentRepository = commentRepository;
-        this.postRepository = postRepository;
+    @Transactional(readOnly = true)
+    public List<Comment> getCommentsByPost(Long postId) {
+        return commentRepository.findByPostIdOrderByCreatedAtAsc(postId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CommentWithReplies> getCommentsWithReplies(Long postId) {
+        List<Comment> rootComments = commentRepository.findByPostIdAndParentIsNullOrderByCreatedAtAsc(postId);
+        return rootComments.stream()
+                .map(comment -> new CommentWithReplies(
+                        comment,
+                        commentRepository.findByParentIdOrderByCreatedAtAsc(comment.getId())
+                ))
+                .toList();
     }
 
     @Transactional
