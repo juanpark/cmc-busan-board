@@ -40,3 +40,9 @@ out/
 /data/
 *.mv.db
 *.trace.db
+
+# Node.js / Playwright
+node_modules/
+e2e-tests/test-results/
+e2e-tests/playwright-report/
+e2e-tests/.cache/

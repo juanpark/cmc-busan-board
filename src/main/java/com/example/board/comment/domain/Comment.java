@@ -5,6 +5,9 @@ import com.example.board.user.domain.User;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
@@ -13,6 +16,8 @@ import java.time.LocalDateTime;
         @Index(name = "idx_comment_post_id", columnList = "post_id"),
         @Index(name = "idx_comment_parent_id", columnList = "parent_id")
 })
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Comment {
 
     @Id
@@ -45,9 +50,6 @@ public class Comment {
 
     private LocalDateTime updatedAt;
 
-    protected Comment() {
-    }
-
     public Comment(Post post, User author, String content, Comment parent) {
         this.post = post;
         this.author = author;
@@ -64,38 +66,6 @@ public class Comment {
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = LocalDateTime.now();
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public Post getPost() {
-        return post;
-    }
-
-    public User getAuthor() {
-        return author;
-    }
-
-    public Comment getParent() {
-        return parent;
-    }
-
-    public String getContent() {
-        return content;
-    }
-
-    public boolean isDeleted() {
-        return deleted;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
     }
 
     public void markAsDeleted() {

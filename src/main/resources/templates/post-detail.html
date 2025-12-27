@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${post.title + ' - Board'}">Post - Board</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+        <div class="container">
+            <a class="navbar-brand" th:href="@{/board}">
+                <i class="bi bi-clipboard2-data"></i> CMC BUG Board
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/board}"><i class="bi bi-house"></i> Home</a>
+                    </li>
+                    <li class="nav-item" sec:authorize="isAuthenticated()">
+                        <a class="nav-link" th:href="@{/bookmarks}"><i class="bi bi-bookmark"></i> Bookmarks</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item" sec:authorize="!isAuthenticated()">
+                        <a class="nav-link" th:href="@{/login}"><i class="bi bi-box-arrow-in-right"></i> Login</a>
+                    </li>
+                    <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle"></i> <span sec:authentication="name">User</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <form th:action="@{/logout}" method="post">
+                                    <button type="submit" class="dropdown-item">
+                                        <i class="bi bi-box-arrow-right"></i> Logout
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container">
+        <!-- Alert messages -->
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <span th:text="${successMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Back button -->
+        <a th:href="@{/board}" class="btn btn-outline-secondary mb-3">
+            <i class="bi bi-arrow-left"></i> Back to Board
+        </a>
+
+        <!-- Post Card -->
+        <div class="card post-detail-card mb-4">
+            <div class="card-body">
+                <!-- Category badge -->
+                <span class="badge category-badge mb-2"
+                      th:classappend="${post.category.name() == 'BUG'} ? 'bg-danger' : (${post.category.name() == 'FEATURE'} ? 'bg-success' : (${post.category.name() == 'QUESTION'} ? 'bg-info' : 'bg-secondary'))"
+                      th:text="${post.category.displayName}">Category</span>
+
+                <div class="d-flex justify-content-between align-items-start">
+                    <h2 class="card-title" th:text="${post.title}">Post Title</h2>
+                    <!-- Bookmark button -->
+                    <button class="btn btn-bookmark btn-lg" sec:authorize="isAuthenticated()"
+                            th:classappend="${isBookmarked} ? 'active' : ''"
+                            th:onclick="'toggleBookmark(' + ${post.id} + ', this);'">
+                        <i th:class="${isBookmarked} ? 'bi bi-bookmark-fill' : 'bi bi-bookmark'"></i>
+                    </button>
+                </div>
+
+                <div class="post-meta text-muted mb-3">
+                    <span><i class="bi bi-person"></i> <span th:text="${post.author.nickname}">Author</span></span>
+                    <span class="ms-3">
+                        <i class="bi bi-clock"></i>
+                        <span th:text="${#temporals.format(post.createdAt, 'yyyy-MM-dd HH:mm')}">2024-01-01</span>
+                    </span>
+                </div>
+
+                <hr>
+
+                <div class="post-content" th:text="${post.content}">
+                    Post content goes here...
+                </div>
+
+                <!-- Delete button (only for author) -->
+                <div class="mt-4" th:if="${isAuthor}">
+                    <form th:action="@{'/posts/' + ${post.id} + '/delete'}" method="post"
+                          onsubmit="return confirm('Are you sure you want to delete this post?');">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                            <i class="bi bi-trash"></i> Delete Post
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comments Section -->
+        <div class="card mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-chat-dots"></i> Comments (<span th:text="${#lists.size(commentsWithReplies)}">0</span>)</h5>
+            </div>
+            <div class="card-body">
+                <!-- New comment form -->
+                <form th:action="@{'/posts/' + ${post.id} + '/comments'}" method="post" class="mb-4" sec:authorize="isAuthenticated()">
+                    <div class="mb-2">
+                        <textarea class="form-control" name="content" rows="3"
+                                  placeholder="Write a comment..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="bi bi-send"></i> Post Comment
+                    </button>
+                </form>
+
+                <div sec:authorize="!isAuthenticated()" class="alert alert-info">
+                    <a th:href="@{/login}">Login</a> to leave a comment.
+                </div>
+
+                <!-- Comments list with replies -->
+                <div th:if="${not #lists.isEmpty(commentsWithReplies)}">
+                    <div th:each="cwr : ${commentsWithReplies}" class="comment-thread">
+                        <!-- Root comment -->
+                        <div class="comment-item" th:classappend="${cwr.comment().deleted} ? 'comment-deleted' : ''">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <strong th:text="${cwr.comment().author.nickname}">Author</strong>
+                                    <small class="text-muted ms-2"
+                                           th:text="${#temporals.format(cwr.comment().createdAt, 'yyyy-MM-dd HH:mm')}">Date</small>
+                                </div>
+                                <!-- Delete comment (only for author) -->
+                                <form th:if="${!cwr.comment().deleted && cwr.comment().author.email == #authentication.name}"
+                                      th:action="@{'/comments/' + ${cwr.comment().id} + '/delete'}" method="post"
+                                      onsubmit="return confirm('Delete this comment?');">
+                                    <input type="hidden" name="postId" th:value="${post.id}">
+                                    <button type="submit" class="btn btn-link btn-sm text-danger p-0">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                            <p class="mb-2 mt-2" th:text="${cwr.comment().content}">Comment content</p>
+
+                            <!-- Reply button (only for authenticated users and non-deleted comments) -->
+                            <button th:if="${!cwr.comment().deleted}" sec:authorize="isAuthenticated()"
+                                    class="btn btn-link btn-sm text-muted p-0"
+                                    th:onclick="'toggleReplyForm(' + ${cwr.comment().id} + ')'">
+                                <i class="bi bi-reply"></i> Reply
+                            </button>
+
+                            <!-- Inline reply form (hidden by default) -->
+                            <div th:id="'reply-form-' + ${cwr.comment().id}" class="reply-form-container mt-2" style="display: none;">
+                                <form th:action="@{'/posts/' + ${post.id} + '/comments'}" method="post">
+                                    <input type="hidden" name="parentId" th:value="${cwr.comment().id}">
+                                    <div class="mb-2">
+                                        <textarea class="form-control form-control-sm" name="content" rows="2"
+                                                  placeholder="Write a reply..." required></textarea>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <button type="submit" class="btn btn-primary btn-sm">
+                                            <i class="bi bi-send"></i> Reply
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm"
+                                                th:onclick="'toggleReplyForm(' + ${cwr.comment().id} + ')'">
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Replies (indented with vertical line) -->
+                        <div th:each="reply : ${cwr.replies()}" class="comment-item comment-reply"
+                             th:classappend="${reply.deleted} ? 'comment-deleted' : ''">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <strong th:text="${reply.author.nickname}">Author</strong>
+                                    <small class="text-muted ms-2"
+                                           th:text="${#temporals.format(reply.createdAt, 'yyyy-MM-dd HH:mm')}">Date</small>
+                                </div>
+                                <!-- Delete reply (only for author) -->
+                                <form th:if="${!reply.deleted && reply.author.email == #authentication.name}"
+                                      th:action="@{'/comments/' + ${reply.id} + '/delete'}" method="post"
+                                      onsubmit="return confirm('Delete this reply?');">
+                                    <input type="hidden" name="postId" th:value="${post.id}">
+                                    <button type="submit" class="btn btn-link btn-sm text-danger p-0">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                            <p class="mb-0 mt-2" th:text="${reply.content}">Reply content</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- No comments -->
+                <div th:if="${#lists.isEmpty(commentsWithReplies)}" class="text-center text-muted py-3">
+                    <i class="bi bi-chat"></i> No comments yet. Be the first to comment!
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="container mt-5 py-3 text-center text-muted border-top">
+        <small>CMC Board Project - Week 2</small>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function toggleBookmark(postId, button) {
+            fetch('/api/bookmarks/toggle/' + postId, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    const icon = button.querySelector('i');
+                    if (data.bookmarked) {
+                        icon.classList.replace('bi-bookmark', 'bi-bookmark-fill');
+                        button.classList.add('active');
+                    } else {
+                        icon.classList.replace('bi-bookmark-fill', 'bi-bookmark');
+                        button.classList.remove('active');
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+        function toggleReplyForm(commentId) {
+            const form = document.getElementById('reply-form-' + commentId);
+            if (form.style.display === 'none') {
+                // Hide all other reply forms first
+                document.querySelectorAll('.reply-form-container').forEach(f => {
+                    f.style.display = 'none';
+                });
+                form.style.display = 'block';
+                form.querySelector('textarea').focus();
+            } else {
+                form.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -26,6 +26,11 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
                 )
                 .authorizeHttpRequests(auth -> auth
+                        // Public pages
+                        .requestMatchers("/", "/board", "/posts/{id}").permitAll()
+                        .requestMatchers("/login", "/signup").permitAll()
+                        .requestMatchers("/css/**", "/js/**", "/images/**").permitAll()
+                        // API endpoints
                         .requestMatchers("/api/auth/signup", "/api/auth/login").permitAll()
                         .requestMatchers("/h2-console/**").permitAll()
                         .requestMatchers(
@@ -36,7 +41,25 @@ public class SecurityConfig {
                                 "/v3/api-docs.yaml"
                         ).hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
-                        .anyRequest().permitAll()
+                        // All other requests require authentication
+                        .anyRequest().authenticated()
+                )
+                // Form-based login for web pages
+                .formLogin(form -> form
+                        .loginPage("/login")
+                        .loginProcessingUrl("/login")
+                        .usernameParameter("email")
+                        .defaultSuccessUrl("/board", true)
+                        .failureUrl("/login?error")
+                        .permitAll()
+                )
+                // Logout configuration
+                .logout(logout -> logout
+                        .logoutUrl("/logout")
+                        .logoutSuccessUrl("/login?logout")
+                        .invalidateHttpSession(true)
+                        .deleteCookies("JSESSIONID")
+                        .permitAll()
                 );
 
         return http.build();

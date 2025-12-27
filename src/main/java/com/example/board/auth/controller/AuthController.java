@@ -4,11 +4,11 @@ import com.example.board.auth.dto.LoginRequest;
 import com.example.board.auth.dto.SignupRequest;
 import com.example.board.auth.dto.UserResponse;
 import com.example.board.user.domain.User;
-import com.example.board.user.repository.UserRepository;
 import com.example.board.user.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -21,15 +21,10 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/auth")
+@RequiredArgsConstructor
 public class AuthController {
 
     private final UserService userService;
-    private final UserRepository userRepository;
-
-    public AuthController(UserService userService, UserRepository userRepository) {
-        this.userService = userService;
-        this.userRepository = userRepository;
-    }
 
     @PostMapping("/signup")
     public ResponseEntity<UserResponse> signup(@Valid @RequestBody SignupRequest request) {
@@ -78,8 +73,7 @@ public class AuthController {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         String email = authentication.getName();
 
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new IllegalStateException("User not found"));
+        User user = userService.findByEmail(email);
 
         return ResponseEntity.ok(UserResponse.from(user));
     }
